@@ -1,8 +1,55 @@
-# pi coding agent (dockerized)
+# pi coding agent (dockerized) — Windows Fork
+
+> **This is a fork of the original [pi coding agent (dockerized)](https://github.com/badlogic/pi-mono) project, providing an easy way to start the isolated pi agent on Windows.**
+>
+> A PowerShell launcher script (`pi.ps1`) is included so Windows users can spin up the containerized agent without a Unix shell. All original security guarantees are preserved.
 
 Almost secure, containerized environment for running the [pi coding agent](https://github.com/badlogic/pi-mono). Designed for local execution with strict file-system isolation, privilege drop, and persistent storage.
 
+## What's New In This Fork
+
+This fork adds Windows-focused startup and workspace mapping behavior while keeping the original persistence model.
+
+* **Easy Windows startup:** use `pi.ps1` to launch the isolated agent from PowerShell.
+* **Current-directory workspace mapping:** the folder you launch from is mapped into the container as its `/mnt/<drive>/...` path, so the agent runs against the intended project directory.
+* **Path-aware session grouping:** session folders are keyed by the mapped working directory path (for example `--mnt-d-Docker-my-project--`) instead of always collapsing into `--workspace--`.
+* **Persistence remains host-based:** long-lived agent state is still persisted via bind mounts under `~/.pi` and `~/.agents`.
+* **Persistent Data Mounts:** Agent state is persisted on your host at `~/.pi` and `~/.agents` via bind mounts. This keeps sessions, settings, and agent metadata across container restarts.
+
 ## Quick Start
+
+### Windows
+
+**1. Build**
+Compiles the image from source.
+```powershell
+docker compose build
+```
+
+**2. Run**
+Navigate to the project directory you want the agent to work in, then launch the script.
+```powershell
+cd D:\your\project
+.\path\to\pi.ps1
+```
+
+> **How directory mapping works on Windows**
+>
+> `pi.ps1` uses the **current working directory** (where you call it from) as the agent's workspace.
+> It automatically converts the Windows path to its Linux `/mnt/` equivalent used by Docker Desktop's WSL2 backend:
+>
+> | Windows path | Container path |
+> |---|---|
+> | `D:\Docker\my-project` | `/mnt/d/Docker/my-project` |
+> | `C:\Users\alice\code` | `/mnt/c/Users/alice/code` |
+>
+> The Docker Compose project name is derived from the folder name plus a short path hash (e.g. `pi-my-project-a1b2c3`), so multiple projects can run side-by-side without name collisions.
+>
+> **Persistence location:** pi state is persisted on the host under `~/.pi` and `~/.agents` (via bind mounts in `docker-compose.yml`).
+>
+> **Session naming:** session folders are still keyed by the container working directory path, so they are grouped correctly per project (for example under `~/.pi/agent/sessions/--mnt-d-Docker-my-project--`) instead of always collapsing into `--workspace--`.
+
+### Linux / macOS
 
 **1. Configuration**
 ```bash

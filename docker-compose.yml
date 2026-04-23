@@ -28,10 +28,14 @@ services:
         target: ${SECRET_TARGET_PATH:-/run/secrets/gh_default}
 
     volumes:
-      - workspace:/workspace
+      - ${WORKSPACE_HOST_PATH:-./workspace}:${WORKSPACE_MIRROR_PATH:-/workspace}
+      # - workspace:${WORKSPACE_MIRROR_PATH:-/workspace}
       - pi_data:/home/node/.pi
+      - agents_data:/home/node/.agents
       
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+
+    working_dir: ${WORKSPACE_MIRROR_PATH:-/workspace}
 
     read_only: true
 
@@ -42,8 +46,11 @@ services:
 
     pids_limit: 150
 
-    networks:
-      - pi_network
+    network_mode: "host"
+
+    # networks:
+    #   - pi_network
+    #   - host_network
 
     restart: "no"
 
@@ -53,19 +60,32 @@ volumes:
     driver_opts:
       type: none
       o: bind
-      device: ${PWD}/.pi-data
+      # device: ${PI_DATA_HOST_PATH:-./.pi-data}
+      device: ~/.pi
 
-  workspace:
+  agents_data:
     driver: local
     driver_opts:
       type: none
       o: bind
-      device: ${PWD}/workspace
+      # device: ${PI_DATA_HOST_PATH:-./.pi-data}
+      device: ~/.agents
 
-networks:
-  pi_network:
-    driver: bridge
+  # workspace:
+  #   driver: local
+  #   driver_opts:
+  #     type: none
+  #     o: bind
+  #     device: ${WORKSPACE_HOST_PATH:-./workspace}
+
+# networks:
+#   pi_network:
+#     driver: bridge
+#   host_network:
+#     external: true
+#     name: host
+      
 
 secrets:
   github_token:
-    file: ${PWD}/.secrets/github_token.txt
+    file: ./.secrets/github_token.txt
